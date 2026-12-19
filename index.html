@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="حاسبة الضريبة">
+<meta name="theme-color" content="#007aff">
+<link rel="manifest" href="manifest.json">
+<title>حاسبة الضرائب المصرية ومادة 87 مكرر</title>
+<style>
+  :root {
+    --bg: #f2f2f7;
+    --card: #ffffff;
+    --text: #1c1c1e;
+    --muted: #6c6c70;
+    --primary: #007aff;
+    --success: #34c759;
+    --warning: #ff9500;
+    --danger: #ff3b30;
+    --border: #e5e5ea;
+  }
+  * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+  body { margin: 0; padding: 14px; background: var(--bg); color: var(--text); padding-bottom: 40px; }
+  h1 { font-size: 22px; margin: 8px 0 12px; text-align: center; }
+  .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; background: #e3e3e8; padding: 4px; border-radius: 12px; margin-bottom: 14px; }
+  .tab { border: none; background: transparent; padding: 8px 4px; border-radius: 9px; font-size: 12px; font-weight: 600; color: var(--text); cursor: pointer; }
+  .tab.active { background: var(--card); box-shadow: 0 1px 3px rgba(0,0,0,0.12); color: var(--primary); }
+  .card { background: var(--card); border-radius: 14px; padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.04); }
+  .card h2 { font-size: 16px; margin: 0 0 10px; color: var(--text); }
+  .field { margin-bottom: 10px; }
+  .field label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+  .field input, .field select { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 15px; background: #fafafa; }
+  .row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+  .row:last-child { border-bottom: none; }
+  .row.total { font-weight: 700; font-size: 16px; color: var(--primary); }
+  .btn { width: 100%; padding: 12px; border: none; border-radius: 12px; background: var(--primary); color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; margin-top: 6px; }
+  .btn.secondary { background: #e5e5ea; color: var(--text); }
+  .btn.danger { background: var(--danger); color: #fff; padding: 6px 10px; font-size: 12px; width: auto; margin: 0; border-radius: 8px; }
+  .toggle { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; font-size: 14px; }
+  .note { font-size: 12px; color: var(--muted); background: #f9f9fb; padding: 8px 10px; border-radius: 8px; margin-top: 8px; line-height: 1.5; }
+  .warn { font-size: 12px; color: #8a5300; background: #fff4e5; padding: 8px 10px; border-radius: 8px; margin-top: 8px; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+  th, td { border-bottom: 1px solid var(--border); padding: 6px 4px; text-align: right; }
+  th { color: var(--muted); font-weight: 600; }
+  .partner-card { border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-bottom: 8px; background: #fcfcfd; }
+  .partner-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: rgba(28,28,30,0.92); color: #fff; padding: 10px 18px; border-radius: 20px; font-size: 13px; display: none; z-index: 999; }
+</style>
+</head>
+<body>
+
+<h1>حاسبة الضرائب المصرية</h1>
+
+<div class="tabs">
+  <button class="tab active" onclick="showTab('income', this)">الدخل</button>
+  <button class="tab" onclick="showTab('corp', this)">الشركات</button>
+  <button class="tab" onclick="showTab('m87', this)">87 مكرر</button>
+  <button class="tab" onclick="showTab('div', this)">46 مكرر</button>
+</div>
+
+<!-- 1. ضريبة الدخل -->
+<div id="income" class="panel active">
+  <div class="card">
+    <h2>ضريبة الدخل (2005 – 2026)</h2>
+    <div class="field">
+      <label>اختر القانون / الفترة</label>
+      <select id="incLaw" onchange="calcIncome()">
+        <option value="2024">قانون 7 لسنة 2024 (الأحدث / 2024 – 2026)</option>
+        <option value="2023b">قانون 175 لسنة 2023 (نهاية 2023)</option>
+        <option value="2023a">قانون 30 لسنة 2023 (منتصف 2023)</option>
+        <option value="2020">قانون 26 لسنة 2020 (2020 – 2022)</option>
+        <option value="2018">قانون 97 لسنة 2018 (2018 – 2019)</option>
+        <option value="2017">قانون 82 لسنة 2017 (2017)</option>
+        <option value="2013">قانون 11 لسنة 2013 (2013 – 2016)</option>
+        <option value="2005">قانون 91 لسنة 2005 (2005 – 2012)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>صافي الدخل السنوي الخاضع للضريبة (ج.م)</label>
+      <input type="number" id="incAmount" placeholder="مثال: 150000" oninput="calcIncome()">
+    </div>
+    <div class="row total"><span>الضريبة المستحقة</span><span id="incTotal">0.00 ج.م</span></div>
+    <div id="incBreakdown"></div>
+    <button class="btn secondary" onclick="sendTo87('inc')">ترحيل الضريبة إلى مادة 87 مكرر</button>
+    <div class="note">الشرائح استرشادية للتسهيل؛ يُرجى مطابقة الإعفاء الشخصي والخصم الضريبي وفق السنة الضريبية الفعلية.</div>
+  </div>
+</div>
+
+<!-- 2. ضريبة الشركات -->
+<div id="corp" class="panel">
+  <div class="card">
+    <h2>ضريبة أرباح الشركات</h2>
+    <div class="field">
+      <label>صافي الربح الضريبي (ج.م)</label>
+      <input type="number" id="corpProfit" placeholder="مثال: 1000000" oninput="calcCorp()">
+    </div>
+    <div class="field">
+      <label>سعر الضريبة (%)</label>
+      <select id="corpRatePreset" onchange="applyCorpPreset()">
+        <option value="22.5">22.5% (السعر العام)</option>
+        <option value="40">40% (الجهات السيادية/البنك المركزي/البترول)</option>
+        <option value="40.55">40.55% (شركات البحث والإنتاج للبترول)</option>
+        <option value="custom">نسبة مخصصة</option>
+      </select>
+    </div>
+    <div class="field" id="corpCustomWrap" style="display:none;">
+      <label>أدخل النسبة المخصصة (%)</label>
+      <input type="number" id="corpCustomRate" step="0.01" value="22.5" oninput="calcCorp()">
+    </div>
+    <div class="row total"><span>ضريبة الشركات المستحقة</span><span id="corpTotal">0.00 ج.م</span></div>
+    <button class="btn secondary" onclick="sendTo87('corp')">ترحيل الضريبة إلى مادة 87 مكرر</button>
+  </div>
+</div>
+
+<!-- 3. مادة 87 مكرر -->
+<div id="m87" class="panel">
+  <div class="card">
+    <h2>المادة 87 مكرر (قانون 26 لسنة 2020)</h2>
+    <div class="field">
+      <label>حالة الإقرار</label>
+      <select id="m87Status" onchange="calc87()">
+        <option value="filed">تم تقديم الإقرار</option>
+        <option value="notFiled">لم يُقدم الإقرار</option>
+      </select>
+    </div>
+    <div class="toggle">
+      <span>اتفاق قبل لجنة الطعن (خصم النصف)</span>
+      <input type="checkbox" id="m87Settled" onchange="calc87()">
+    </div>
+    <div class="field">
+      <label>الضريبة النهائية (ج.م)</label>
+      <input type="number" id="m87Final" placeholder="0" oninput="calc87()">
+    </div>
+    <div class="field" id="m87DeclaredWrap">
+      <label>الضريبة الواردة بالإقرار (ج.م)</label>
+      <input type="number" id="m87Declared" placeholder="0" oninput="calc87()">
+    </div>
+    <div class="row"><span>الفرق الخاضع</span><span id="m87Diff">0.00 ج.م</span></div>
+    <div class="row"><span>نسبة الفرق</span><span id="m87Ratio">0%</span></div>
+    <div class="row"><span>النسبة المطبقة</span><span id="m87Rate">0%</span></div>
+    <div class="row total"><span>المبلغ الإضافي (87 مكرر)</span><span id="m87Add">0.00 ج.م</span></div>
+    <button class="btn" onclick="copy87()">نسخ ملخص الحساب</button>
+  </div>
+</div>
+
+<!-- 4. مادة 46 مكرر -->
+<div id="div" class="panel">
+  <div class="card">
+    <h2>ضريبة التوزيعات (مادة 46 مكرر)</h2>
+    <div class="field">
+      <label>إجمالي الأرباح القابلة للتوزيع (ج.م)</label>
+      <input type="number" id="divTotalProfit" placeholder="مثال: 500000" oninput="calcDiv()">
+    </div>
+    <div id="partnersList"></div>
+    <button class="btn secondary" onclick="addPartner()">+ إضافة شريك / مساهم</button>
+    <div id="divWarn" class="warn" style="display:none;"></div>
+    <div class="row" style="margin-top:10px;"><span>مجموع نسب الملكية</span><span id="divPctSum">0%</span></div>
+    <div class="row total"><span>إجمالي ضريبة التوزيعات</span><span id="divTaxTotal">0.00 ج.م</span></div>
+    <div id="divSummaryTable"></div>
+    <button class="btn" onclick="copyDivSummary()">نسخ ملخص التوزيعات والشركاء</button>
+    <button class="btn secondary" onclick="sendTo87('div')">ترحيل الإجمالي إلى مادة 87 مكرر</button>
+    <div class="note">يتم حفظ قائمة الشركاء تلقائيًا على جهازك. تختلف المعاملة الضريبية للتوزيعات حسب صفة الشريك (فرد/شركة مقيمة/غير مقيم)، نسبة المساهمة ومدة الاحتفاظ، والاتفاقيات الدولية.</div>
+  </div>
+</div>
+
+<div id="toast" class="toast">تم النسخ بنجاح</div>
+
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+
+function fmt(n) {
+  return (Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ج.م';
+}
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.display = 'block';
+  setTimeout(() => t.style.display = 'none', 2000);
+}
+function showTab(id, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+
+const incomeLaws = {
+  '2024': [[40000,0],[15000,0.10],[15000,0.15],[130000,0.20],[200000,0.225],[800000,0.25],[Infinity,0.275]],
+  '2023b': [[30000,0],[15000,0.10],[15000,0.15],[140000,0.20],[200000,0.225],[800000,0.25],[Infinity,0.275]],
+  '2023a': [[21000,0],[9000,0.025],[15000,0.10],[15000,0.15],[140000,0.20],[200000,0.225],[800000,0.25],[Infinity,0.275]],
+  '2020': [[15000,0],[15000,0.025],[15000,0.10],[15000,0.15],[140000,0.20],[200000,0.225],[Infinity,0.25]],
+  '2018': [[8000,0],[22000,0.10],[15000,0.15],[155000,0.20],[Infinity,0.225]],
+  '2017': [[7200,0],[22800,0.10],[15000,0.15],[155000,0.20],[Infinity,0.225]],
+  '2013': [[5000,0],[25000,0.10],[15000,0.15],[155000,0.20],[Infinity,0.25]],
+  '2005': [[5000,0],[15000,0.10],[20000,0.15],[Infinity,0.20]]
+};
+
+let lastInc = 0, lastCorp = 0, lastDiv = 0;
+
+function calcIncome() {
+  const law = document.getElementById('incLaw').value;
+  let rem = Math.max(0, Number(document.getElementById('incAmount').value) || 0);
+  const brackets = incomeLaws[law];
+  let total = 0;
+  let html = '<table><tr><th>الشريحة</th><th>الخاضع</th><th>السعر</th><th>الضريبة</th></tr>';
+  brackets.forEach((b, i) => {
+    const slice = b[0] === Infinity ? rem : Math.min(rem, b[0]);
+    const tax = slice * b[1];
+    total += tax;
+    rem -= slice;
+    if (slice > 0) {
+      html += `<tr><td>${i+1}</td><td>${slice.toLocaleString('en-US')}</td><td>${(b[1]*100).toFixed(1)}%</td><td>${tax.toFixed(2)}</td></tr>`;
+    }
+  });
+  html += '</table>';
+  lastInc = total;
+  document.getElementById('incTotal').textContent = fmt(total);
+  document.getElementById('incBreakdown').innerHTML = html;
+}
+
+function applyCorpPreset() {
+  const v = document.getElementById('corpRatePreset').value;
+  document.getElementById('corpCustomWrap').style.display = v === 'custom' ? 'block' : 'none';
+  calcCorp();
+}
+function calcCorp() {
+  const p = Math.max(0, Number(document.getElementById('corpProfit').value) || 0);
+  const preset = document.getElementById('corpRatePreset').value;
+  const rate = preset === 'custom' ? (Number(document.getElementById('corpCustomRate').value) || 0) : Number(preset);
+  lastCorp = p * (rate / 100);
+  document.getElementById('corpTotal').textContent = fmt(lastCorp);
+}
+
+const DEFAULT_PARTNERS = [
+  { name: 'شريك 1', pct: 50, type: 'individual', rate: 10 },
+  { name: 'شريك 2', pct: 50, type: 'individual', rate: 10 }
+];
+let partners = DEFAULT_PARTNERS;
+try {
+  const saved = localStorage.getItem('eg_tax_partners_v1');
+  if (saved) partners = JSON.parse(saved);
+} catch (e) {}
+
+function savePartners() {
+  try { localStorage.setItem('eg_tax_partners_v1', JSON.stringify(partners)); } catch (e) {}
+}
+
+function renderPartners() {
+  const box = document.getElementById('partnersList');
+  box.innerHTML = '';
+  partners.forEach((p, idx) => {
+    const div = document.createElement('div');
+    div.className = 'partner-card';
+    div.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <input type="text" value="${p.name}" oninput="partners[${idx}].name=this.value; savePartners(); calcDiv()" style="width:65%; padding:6px; border:1px solid #e5e5ea; border-radius:6px;">
+        <button class="btn danger" onclick="removePartner(${idx})">حذف</button>
+      </div>
+      <div class="partner-grid">
+        <div>
+          <label style="font-size:11px;color:#6c6c70;">نسبة الملكية (%)</label>
+          <input type="number" value="${p.pct}" oninput="partners[${idx}].pct=Number(this.value)||0; savePartners(); calcDiv()" style="width:100%; padding:6px; border:1px solid #e5e5ea; border-radius:6px;">
+        </div>
+        <div>
+          <label style="font-size:11px;color:#6c6c70;">نسبة الضريبة (%)</label>
+          <input type="number" step="0.5" value="${p.rate}" oninput="partners[${idx}].rate=Number(this.value)||0; savePartners(); calcDiv()" style="width:100%; padding:6px; border:1px solid #e5e5ea; border-radius:6px;">
+        </div>
+      </div>
+      <div style="margin-top:6px;">
+        <select onchange="changePartnerType(${idx}, this.value)" style="width:100%; padding:6px; border:1px solid #e5e5ea; border-radius:6px; font-size:13px;">
+          <option value="individual" ${p.type==='individual'?'selected':''}>فرد مقيم</option>
+          <option value="company" ${p.type==='company'?'selected':''}>شركة مقيمة (مراجعة عدم الازدواج)</option>
+          <option value="nonresident" ${p.type==='nonresident'?'selected':''}>غير مقيم (أو اتفاقية)</option>
+        </select>
+      </div>
+    `;
+    box.appendChild(div);
+  });
+  calcDiv();
+}
+function changePartnerType(idx, t) {
+  partners[idx].type = t;
+  if (t === 'company') partners[idx].rate = 0;
+  else if (partners[idx].rate === 0) partners[idx].rate = 10;
+  savePartners();
+  renderPartners();
+}
+function addPartner() {
+  partners.push({ name: `شريك ${partners.length + 1}`, pct: 0, type: 'individual', rate: 10 });
+  savePartners();
+  renderPartners();
+}
+function removePartner(idx) {
+  if (partners.length > 1) {
+    partners.splice(idx, 1);
+    savePartners();
+    renderPartners();
+  }
+}
+function calcDiv() {
+  const profit = Math.max(0, Number(document.getElementById('divTotalProfit').value) || 0);
+  let sumPct = 0, totalTax = 0;
+  let table = '<table><tr><th>الشريك</th><th>النسبة</th><th>النصيب</th><th>الضريبة</th></tr>';
+  partners.forEach(p => {
+    sumPct += Number(p.pct) || 0;
+    const share = profit * ((Number(p.pct) || 0) / 100);
+    const tax = share * ((Number(p.rate) || 0) / 100);
+    totalTax += tax;
+    table += `<tr><td>${p.name}</td><td>${p.pct}%</td><td>${share.toFixed(2)}</td><td>${tax.toFixed(2)}</td></tr>`;
+  });
+  table += '</table>';
+  lastDiv = totalTax;
+  document.getElementById('divPctSum').textContent = sumPct.toFixed(2) + '%';
+  document.getElementById('divTaxTotal').textContent = fmt(totalTax);
+  document.getElementById('divSummaryTable').innerHTML = table;
+  const warn = document.getElementById('divWarn');
+  if (Math.abs(sumPct - 100) > 0.01) {
+    warn.style.display = 'block';
+    warn.textContent = `تنبيه: مجموع نسب الملكية حاليًا ${sumPct.toFixed(2)}% (يُفترض أن يساوي 100%).`;
+  } else {
+    warn.style.display = 'none';
+  }
+}
+function copyDivSummary() {
+  const profit = Math.max(0, Number(document.getElementById('divTotalProfit').value) || 0);
+  let txt = `ملخص ضريبة التوزيعات (مادة 46 مكرر)
+إجمالي التوزيعات: ${fmt(profit)}
+`;
+  partners.forEach(p => {
+    const share = profit * (p.pct / 100);
+    const tax = share * (p.rate / 100);
+    txt += `- ${p.name}: ${p.pct}% | نصيب: ${fmt(share)} | ضريبة (${p.rate}%): ${fmt(tax)}
+`;
+  });
+  txt += `إجمالي الضريبة: ${fmt(lastDiv)}`;
+  navigator.clipboard.writeText(txt).then(() => showToast('تم نسخ ملخص التوزيعات'));
+}
+
+function calc87() {
+  const status = document.getElementById('m87Status').value;
+  document.getElementById('m87DeclaredWrap').style.display = status === 'filed' ? 'block' : 'none';
+  const settled = document.getElementById('m87Settled').checked;
+  const finalTax = Math.max(0, Number(document.getElementById('m87Final').value) || 0);
+  const declared = status === 'notFiled' ? 0 : Math.max(0, Number(document.getElementById('m87Declared').value) || 0);
+  const diff = Math.max(0, finalTax - declared);
+  const ratio = finalTax > 0 ? (diff / finalTax) : 0;
+  let baseRate = status === 'notFiled' ? 0.40 : (ratio >= 0.50 ? 0.40 : 0.20);
+  let effRate = settled ? baseRate / 2 : baseRate;
+  const addTax = diff * effRate;
+  document.getElementById('m87Diff').textContent = fmt(diff);
+  document.getElementById('m87Ratio').textContent = (ratio * 100).toFixed(1) + '%';
+  document.getElementById('m87Rate').textContent = (effRate * 100).toFixed(1) + '%';
+  document.getElementById('m87Add').textContent = fmt(addTax);
+}
+function copy87() {
+  const txt = `ملخص مادة 87 مكرر:
+الفرق الخاضع: ${document.getElementById('m87Diff').textContent}
+نسبة الفرق: ${document.getElementById('m87Ratio').textContent}
+النسبة المطبقة: ${document.getElementById('m87Rate').textContent}
+المبلغ الإضافي: ${document.getElementById('m87Add').textContent}`;
+  navigator.clipboard.writeText(txt).then(() => showToast('تم نسخ ملخص 87 مكرر'));
+}
+function sendTo87(src) {
+  const val = src === 'inc' ? lastInc : (src === 'corp' ? lastCorp : lastDiv);
+  document.getElementById('m87Final').value = val.toFixed(2);
+  showTab('m87', document.querySelectorAll('.tab')[2]);
+  calc87();
+  showToast('تم ترحيل الضريبة إلى مادة 87 مكرر');
+}
+
+renderPartners();
+calcIncome();
+calcCorp();
+calc87();
+</script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "name": "حاسبة الضرائب المصرية ومادة 87 مكرر",
+  "short_name": "حاسبة الضريبة",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f2f2f7",
+  "theme_color": "#007aff",
+  "dir": "rtl",
+  "lang": "ar"
+}
