@@ -1,5 +1,5 @@
-const CACHE_NAME = 'eg-tax-calc-v2';
-const ASSETS = ['./', './index.html', './manifest.json'];
+const CACHE_NAME = 'eg-tax-calc-v3';
+const ASSETS = ['./', './index.html', './manifest.json', './icon.jpg'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
