@@ -212,6 +212,15 @@ const taxDiscount2017 = {
     return 0;
   }
 };
+const taxDiscount2018 = {
+  getRate(income) {
+    if (income <= 8000) return 0;
+    if (income <= 30000) return 0.85;
+    if (income <= 45000) return 0.45;
+    if (income <= 200000) return 0.075;
+    return 0;
+  }
+};
 let lastInc = 0, lastCorp = 0, lastDiv = 0;
 
 function calcIncome() {
@@ -230,8 +239,12 @@ function calcIncome() {
       html += `<tr><td>${i+1}</td><td>${slice.toLocaleString('en-US')}</td><td>${(b[1]*100).toFixed(1)}%</td><td>${tax.toFixed(2)}</td></tr>`;
     }
   });
-  if (law === '2017') {
-  const discountRate = taxDiscount2017.getRate(originalIncome);
+  let discountRate = 0;
+if (law === '2017') discountRate = taxDiscount2017.getRate(originalIncome);
+else if (law === '2018') discountRate = taxDiscount2018.getRate(originalIncome);
+else if (law === '2019') discountRate = taxDiscount2018.getRate(originalIncome);
+
+if (discountRate > 0) {
   const discountAmount = total * discountRate;
   total = total - discountAmount;
 }
