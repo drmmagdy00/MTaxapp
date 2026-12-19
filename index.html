@@ -203,12 +203,21 @@ const incomeLaws = {
   '2013': [[5000,0],[25000,0.10],[15000,0.15],[155000,0.20],[Infinity,0.25]],
   '2005': [[5000,0],[15000,0.10],[20000,0.15],[Infinity,0.20]]
 };
-
+const taxDiscount2017 = {
+  getRate(income) {
+    if (income <= 7200) return 0;
+    if (income <= 30000) return 0.80;
+    if (income <= 45000) return 0.40;
+    if (income <= 200000) return 0.05;
+    return 0;
+  }
+};
 let lastInc = 0, lastCorp = 0, lastDiv = 0;
 
 function calcIncome() {
   const law = document.getElementById('incLaw').value;
   let rem = Math.max(0, Number(document.getElementById('incAmount').value) || 0);
+  const originalIncome = rem;
   const brackets = incomeLaws[law];
   let total = 0;
   let html = '<table><tr><th>الشريحة</th><th>الخاضع</th><th>السعر</th><th>الضريبة</th></tr>';
@@ -221,6 +230,11 @@ function calcIncome() {
       html += `<tr><td>${i+1}</td><td>${slice.toLocaleString('en-US')}</td><td>${(b[1]*100).toFixed(1)}%</td><td>${tax.toFixed(2)}</td></tr>`;
     }
   });
+  if (law === '2017') {
+  const discountRate = taxDiscount2017.getRate(originalIncome);
+  const discountAmount = total * discountRate;
+  total = total - discountAmount;
+}
   html += '</table>';
   lastInc = total;
   document.getElementById('incTotal').textContent = fmt(total);
