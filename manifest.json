@@ -1,10 +1,18 @@
 {
-  "name": "حاسبة الضرائب المصرية ومادة 87 مكرر",
-  "short_name": "حاسبة الضريبة",
+  "name": "MTax",
+  "short_name": "MTax",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#f2f2f7",
   "theme_color": "#007aff",
   "dir": "rtl",
-  "lang": "ar"
+  "lang": "ar",
+  "icons": [
+    {
+      "src": "./icon.jpg",
+      "sizes": "any",
+      "type": "image/jpeg",
+      "purpose": "any"
+    }
+  ]
 }
