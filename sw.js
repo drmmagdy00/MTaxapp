@@ -1,4 +1,4 @@
-const CACHE_NAME = 'eg-tax-calc-v7';
+const CACHE_NAME = 'eg-tax-calc-v8';
 const ASSETS = ['./', './index.html', './manifest.json', './icon.jpg'];
 
 self.addEventListener('install', (e) => {
