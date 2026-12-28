@@ -223,23 +223,104 @@ const taxDiscount2018 = {
   }
 };
 let lastInc = 0, lastCorp = 0, lastDiv = 0;
+function calcTax2024(rawIncome) { 
+ const net = Math.floor(Math.max(0, Number(rawIncome || 0)) / 10) * 10;
 
+  let note = 'الشرائح التصاعدية الأساسية (حتى 600,000)';
+  let brackets = [];
+
+  if (net <= 600000) {
+    brackets = [
+      [40000, 0],
+      [15000, 0.10],
+      [15000, 0.15],
+      [130000, 0.20],
+      [200000, 0.225],
+      [200000, 0.25],
+    ];
+  } else if (net <= 700000) {
+    note = 'تجاوز 600 ألف: إلغاء شريحة 0% (من 10% إلى 25%)';
+    brackets = [
+      [55000, 0.10],
+      [15000, 0.15],
+      [130000, 0.20],
+      [200000, 0.225],
+      [300000, 0.25],
+    ];
+  } else if (net <= 800000) {
+    note = 'تجاوز 700 ألف: تبدأ من 15% إلى 25%';
+    brackets = [
+      [70000, 0.15],
+      [130000, 0.20],
+      [200000, 0.225],
+      [400000, 0.25],
+    ];
+  } else if (net <= 900000) {
+    note = 'تجاوز 800 ألف: تبدأ من 20% إلى 25%';
+    brackets = [
+      [200000, 0.20],
+      [200000, 0.225],
+      [500000, 0.25],
+    ];
+  } else if (net <= 1200000) {
+    note = 'تجاوز 900 ألف: تبدأ من 22.5% إلى 25%';
+    brackets = [
+      [400000, 0.225],
+      [800000, 0.25],
+    ];
+  } else {
+    note = 'أكثر من 1,200,000: 25% على أول 1,200,000';
+    return {
+      exemption: 0,
+      net,
+      tax: 1200000 * 0.25,
+      note,
+      rows: [{ cap: 1200000, rate: 0.25, tax: 1200000 * 0.25 }],
+    };
+  }
+
+  let remaining = net;
+  let totalTax = 0;
+  const rows = [];
+
+  for (const [cap, rate] of brackets) {
+    if (remaining <= 0) break;
+    const slice = Math.min(remaining, cap);
+    const tax = slice * rate;
+    totalTax += tax;
+    remaining -= slice;
+    rows.push({ cap: slice, rate, tax });
+  }
+
+  return { exemption: 0, net, tax: totalTax, note, rows };
+}
 function calcIncome() {
   const law = document.getElementById('incLaw').value;
   let rem = Math.max(0, Number(document.getElementById('incAmount').value) || 0);
   const originalIncome = rem;
-  const brackets = incomeLaws[law];
-  let total = 0;
-  let html = '<table><tr><th>الشريحة</th><th>الخاضع</th><th>السعر</th><th>الضريبة</th></tr>';
-  brackets.forEach((b, i) => {
-    const slice = b[0] === Infinity ? rem : Math.min(rem, b[0]);
-    const tax = slice * b[1];
-    total += tax;
-    rem -= slice;
-    if (slice > 0) {
-      html += `<tr><td>${i+1}</td><td>${slice.toLocaleString('en-US')}</td><td>${(b[1]*100).toFixed(1)}%</td><td>${tax.toFixed(2)}</td></tr>`;
+    if (law === '2024') {
+    const res = calcTax2024(originalIncome);
+    let html = '<table><tr><th>الشريحة</th><th>الخاضع</th><th>النسبة</th><th>الضريبة</th></tr>';
+
+    res.rows.forEach((r, i) => {
+    if (r.cap > 0) {
+      const ratePct = (r.rate * 100).toFixed(1).replace('.0', '') + '%';
+        html += `<tr><td>${i + 1}</td><td>${r.cap.toLocaleString('ar-EG')}</td><td>${ratePct}</td><td>${r.tax.toLocaleString('ar-EG', { minimumFractionDigits: 2 })}</td></tr>`;
+      }
+    });
+
+    html += '</table>';
+    html += `<div class="note">${res.note} (الوعاء المقرب: ${res.net.toLocaleString('ar-EG')})</div>`;
+    const breakdown = document.getElementById('incBreakdown');
+    if (breakdown) breakdown.innerHTML = html;
+    lastInc = res.tax;
+    const totalEl = document.querySelector('#income .row.total span:last-child')
+      || document.querySelector('#income .row.total');
+    if (totalEl) {
+      totalEl.textContent = res.tax.toLocaleString('ar-EG', { minimumFractionDigits: 2 }) + ' ج.م';
     }
-  });
+    return;
+  }
   let discountRate = 0;
 if (law === '2017') discountRate = taxDiscount2017.getRate(originalIncome);
 else if (law === '2018') discountRate = taxDiscount2018.getRate(originalIncome);
