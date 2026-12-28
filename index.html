@@ -326,6 +326,21 @@ function calcIncome() {
     }
     return;
   }
+    const brackets = incomeLaws[law] || [];
+  let total = 0;
+  let html = '<table><tr><th>الشريحة</th><th>الخاضع</th><th>النسبة</th><th>الضريبة</th></tr>';
+
+  brackets.forEach((b, i) => {
+    if (rem <= 0) return;
+    const slice = b[0] === Infinity ? rem : Math.min(rem, b[0]);
+    const tax = slice * b[1];
+    total += tax;
+    rem -= slice;
+    if (slice > 0) {
+      const ratePct = (b[1] * 100).toFixed(1).replace('.0', '') + '%';
+      html += `<tr><td>${i + 1}</td><td>${slice.toLocaleString('ar-EG')}</td><td>${ratePct}</td><td>${tax.toLocaleString('ar-EG', { minimumFractionDigits: 2 })}</td></tr>`;
+    }
+  });
   let discountRate = 0;
 if (law === '2017') discountRate = taxDiscount2017.getRate(originalIncome);
 else if (law === '2018') discountRate = taxDiscount2018.getRate(originalIncome);
