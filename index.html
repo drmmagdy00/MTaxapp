@@ -268,17 +268,22 @@ function calcTax2024(rawIncome) {
       [400000, 0.225],
       [800000, 0.25],
     ];
-  } else {
-    note = 'أكثر من 1,200,000: 25% على أول 1,200,000';
+      } else {
+    const excess = net - 1200000;
+    const tax1 = 1200000 * 0.25;
+    const tax2 = excess * 0.275;
+    note = 'أكثر من 1,200,000: 25% على أول 1,200,000 و 27.5% على ما زاد';
     return {
       exemption: 0,
       net,
-      tax: 1200000 * 0.25,
+      tax: tax1 + tax2,
       note,
-      rows: [{ cap: 1200000, rate: 0.25, tax: 1200000 * 0.25 }],
+      rows: [
+        { cap: 1200000, rate: 0.25, tax: tax1 },
+        { cap: excess, rate: 0.275, tax: tax2 },
+      ],
     };
   }
-
   let remaining = net;
   let totalTax = 0;
   const rows = [];
